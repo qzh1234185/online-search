@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>学生端 · 成绩查询</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+            background: #f0f5fc;
+            min-height: 100vh;
+            padding: 16px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .header {
+            background: white;
+            border-radius: 20px;
+            padding: 20px 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+        }
+        .header h1 {
+            font-size: 1.4rem;
+            color: #0b2b4a;
+        }
+        .header .sub {
+            color: #5a7d9e;
+            font-size: 0.85rem;
+            margin-top: 4px;
+        }
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 20px 24px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+        }
+        .card-title {
+            font-weight: 600;
+            color: #1a3f62;
+            font-size: 1rem;
+            margin-bottom: 12px;
+        }
+        .form-group {
+            margin-bottom: 14px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            color: #29517a;
+            margin-bottom: 4px;
+        }
+        .form-group select,
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 40px;
+            border: 1px solid #d3e0ef;
+            background: white;
+            font-size: 1rem;
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        .form-group select:focus,
+        .form-group input:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+        .btn-query {
+            width: 100%;
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 60px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .btn-query:hover {
+            background: #1d4ed8;
+        }
+        .btn-query:active {
+            transform: scale(0.97);
+        }
+
+        .result-area {
+            border-radius: 16px;
+            border: 1px solid #e6eff8;
+            overflow: hidden;
+            background: white;
+        }
+        .result-header {
+            padding: 12px 18px;
+            background: #fafdff;
+            border-bottom: 1px solid #e3eef9;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .result-header span {
+            font-weight: 500;
+            color: #1d3e62;
+        }
+        .badge-result {
+            background: #dbeafe;
+            padding: 2px 16px;
+            border-radius: 60px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #1e4f8a;
+        }
+        .table-wrap {
+            overflow-x: auto;
+            padding: 4px 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.95rem;
+        }
+        th {
+            text-align: left;
+            padding: 12px 16px;
+            background: #f2f8ff;
+            color: #1a3a58;
+            font-weight: 600;
+            border-bottom: 2px solid #dce8f3;
+        }
+        td {
+            padding: 10px 16px;
+            border-bottom: 1px solid #eaf1f9;
+            color: #1f364e;
+        }
+        tr:last-child td {
+            border-bottom: none;
+        }
+        .no-data {
+            padding: 30px 20px;
+            text-align: center;
+            color: #4e7397;
+            background: #fafdff;
+        }
+        .no-data small {
+            display: block;
+            margin-top: 6px;
+            color: #7895b2;
+        }
+        .footer {
+            margin-top: 16px;
+            color: #527394;
+            font-size: 0.8rem;
+            text-align: center;
+        }
+        .status-msg {
+            color: #1a6b3c;
+            background: #e3f5e9;
+            padding: 4px 16px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            display: inline-block;
+        }
+        .empty-hint {
+            color: #8aa3bc;
+            padding: 8px 0;
+        }
+        @media (max-width: 600px) {
+            .container {
+                padding: 0;
+            }
+            .card {
+                padding: 16px;
+            }
+            .header {
+                padding: 16px;
+            }
+            table {
+                font-size: 0.85rem;
+            }
+            th,
+            td {
+                padding: 8px 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <div>
+                    <h1>🔍 学生端</h1>
+                    <div class="sub">输入姓名查询成绩与排名</div>
+                </div>
+                <span class="status-msg" id="statusMsg">等待数据</span>
+            </div>
+        </div>
+
+        <!-- 查询 -->
+        <div class="card">
+            <div class="form-group">
+                <label>👤 姓名</label>
+                <input type="text" id="studentName" placeholder="请输入学生姓名" value="">
+            </div>
+            <div class="form-group">
+                <label>📅 考试</label>
+                <select id="examSelect">
+                    <option value="">— 暂无数据 —</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>📚 科目</label>
+                <select id="subjectSelect">
+                    <option value="">— 请先选择考试 —</option>
+                </select>
+            </div>
+            <button class="btn-query" onclick="performQuery()">🔍 查询</button>
+        </div>
+
+        <!-- 结果 -->
+        <div class="card" style="padding:0;overflow:hidden;">
+            <div class="result-area" style="border:none;border-radius:0;">
+                <div class="result-header">
+                    <span>📌 查询结果</span>
+                    <span class="badge-result" id="resultBadge">等待查询</span>
+                </div>
+                <div class="table-wrap" id="resultWrap">
+                    <div class="no-data">
+                        📤 等待教师上传数据
+                        <small>上传后即可查询</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            ⚡ 排名按分数从高到低，同分同名次
+        </div>
+    </div>
+
+    <script>
+        // ==================== 数据存储 ====================
+        const STORAGE_KEY = 'examData';
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const data = JSON.parse(raw);
+                    return data;
+                }
+            } catch (e) {}
+            return { allExams: [], examNameMap: {}, nextId: 1 };
+        }
+
+        // ==================== 全局数据 ====================
+        let allExams = [];
+        let examNameMap = new Map();
+
+        // ==================== DOM ====================
+        const examSelect = document.getElementById('examSelect');
+        const subjectSelect = document.getElementById('subjectSelect');
+        const studentName = document.getElementById('studentName');
+        const resultWrap = document.getElementById('resultWrap');
+        const resultBadge = document.getElementById('resultBadge');
+        const statusMsg = document.getElementById('statusMsg');
+
+        // ==================== 辅助 ====================
+        function getDisplayName(id) {
+            return examNameMap.get(id) || allExams.find(e => e.id === id)?.exam || '未命名';
+        }
+
+        function getExamById(id) {
+            return allExams.find(e => e.id === id);
+        }
+
+        // ==================== 更新下拉 ====================
+        function updateSelectors() {
+            examSelect.innerHTML = '';
+            subjectSelect.innerHTML = '';
+
+            if (!allExams.length) {
+                examSelect.innerHTML = '<option value="">— 暂无数据 —</option>';
+                subjectSelect.innerHTML = '<option value="">— 请先选择考试 —</option>';
+                statusMsg.textContent = '⏳ 等待教师上传';
+                statusMsg.style.background = '#fef3c7';
+                statusMsg.style.color = '#92400e';
+                return;
+            }
+
+            allExams.forEach(exam => {
+                const opt = document.createElement('option');
+                opt.value = exam.id;
+                opt.textContent = getDisplayName(exam.id);
+                examSelect.appendChild(opt);
+            });
+            examSelect.value = allExams[0].id;
+            statusMsg.textContent = `✅ ${allExams.length} 场考试`;
+            statusMsg.style.background = '#e3f5e9';
+            statusMsg.style.color = '#1a6b3c';
+
+            updateSubject();
+        }
+
+        function updateSubject() {
+            subjectSelect.innerHTML = '';
+            const id = parseInt(examSelect.value);
+            const exam = getExamById(id);
+            if (!exam) {
+                subjectSelect.innerHTML = '<option value="">— 请选择考试 —</option>';
+                return;
+            }
+            const opt1 = document.createElement('option');
+            opt1.value = '总分';
+            opt1.textContent = '📊 总分';
+            subjectSelect.appendChild(opt1);
+            (exam.subjectList || []).forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s;
+                opt.textContent = s;
+                subjectSelect.appendChild(opt);
+            });
+            subjectSelect.value = '总分';
+        }
+
+        // ==================== 查询 ====================
+        window.performQuery = function() {
+            if (!allExams.length) {
+                resultWrap.innerHTML = `<div class="no-data">📂 暂无数据<small>请等待教师上传</small></div>`;
+                resultBadge.textContent = '无数据';
+                return;
+            }
+
+            const name = studentName.value.trim();
+            if (!name) {
+                resultWrap.innerHTML = `<div class="no-data">✏️ 请输入姓名<small>例如: 张明</small></div>`;
+                resultBadge.textContent = '缺姓名';
+                return;
+            }
+
+            const examId = parseInt(examSelect.value);
+            if (!examId) {
+                resultWrap.innerHTML = `<div class="no-data">📅 请选择考试</div>`;
+                resultBadge.textContent = '选考试';
+                return;
+            }
+
+            const subject = subjectSelect.value;
+            if (!subject) {
+                resultWrap.innerHTML = `<div class="no-data">📚 请选择科目</div>`;
+                resultBadge.textContent = '选科目';
+                return;
+            }
+
+            const exam = getExamById(examId);
+            if (!exam) {
+                resultWrap.innerHTML = `<div class="no-data">❌ 考试不存在</div>`;
+                resultBadge.textContent = '错误';
+                return;
+            }
+
+            const isTotal = subject === '总分';
+            const list = exam.rows.map((row, idx) => {
+                const score = isTotal ? row.total : (row.scores[subject] || null);
+                return { name: row.name, score: (score !== null && !isNaN(score)) ? score : null, idx };
+            });
+
+            const valid = list.filter(item => item.score !== null);
+            valid.sort((a, b) => b.score - a.score);
+            const rankMap = new Map();
+            let rank = 1;
+            for (let i = 0; i < valid.length; i++) {
+                if (i > 0 && valid[i].score === valid[i - 1].score) {
+                    rankMap.set(valid[i].idx, rank);
+                } else {
+                    rank = i + 1;
+                    rankMap.set(valid[i].idx, rank);
+                }
+            }
+
+            const targets = list.filter(item => item.name === name);
+            if (!targets.length) {
+                resultWrap.innerHTML =
+                    `<div class="no-data">👤 未找到 "${name}"<small>请确认姓名或选择正确的考试</small></div>`;
+                resultBadge.textContent = '未找到';
+                return;
+            }
+
+            const displayName = getDisplayName(examId);
+            let html =
+                `<table><thead><tr><th>姓名</th><th>考试</th><th>科目</th><th>成绩</th><th>排名</th></tr></thead><tbody>`;
+            let found = 0;
+            targets.forEach(item => {
+                if (item.score === null) {
+                    html +=
+                        `<tr><td>${item.name}</td><td>${displayName}</td><td>${subject}</td><td>无成绩</td><td>-</td></tr>`;
+                } else {
+                    const r = rankMap.get(item.idx) || '-';
+                    html +=
+                        `<tr><td>${item.name}</td><td>${displayName}</td><td>${subject}</td><td>${item.score}</td><td>${r}</td></tr>`;
+                    found++;
+                }
+            });
+            html += `</tbody></table>`;
+            resultWrap.innerHTML = html;
+            resultBadge.textContent = `找到 ${found} 条`;
+        };
+
+        // ==================== 事件 ====================
+        examSelect.addEventListener('change', updateSubject);
+
+        studentName.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                window.performQuery();
+            }
+        });
+
+        // ==================== 数据同步 ====================
+        function syncData() {
+            const saved = loadData();
+            allExams = saved.allExams || [];
+            const rawMap = saved.examNameMap || {};
+            examNameMap = new Map();
+            Object.keys(rawMap).forEach(k => examNameMap.set(Number(k), rawMap[k]));
+            updateSelectors();
+            // 如果没数据，显示提示
+            if (!allExams.length) {
+                resultWrap.innerHTML = `<div class="no-data">📤 等待教师上传数据<small>上传后自动刷新</small></div>`;
+                resultBadge.textContent = '等待';
+            }
+        }
+
+        // ==================== 定时刷新（每3秒检查一次） ====================
+        let lastDataStr = '';
+
+        function checkUpdate() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw !== lastDataStr) {
+                lastDataStr = raw;
+                syncData();
+                // 如果当前有选中的考试，刷新后保持查询状态
+                if (allExams.length && examSelect.value) {
+                    // 不自动查询，让用户自己点
+                }
+            }
+        }
+
+        // ==================== 初始化 ====================
+        syncData();
+        // 首次记录
+        lastDataStr = localStorage.getItem(STORAGE_KEY) || '';
+
+        // 每3秒检查一次数据更新
+        setInterval(checkUpdate, 3000);
+
+        console.log('✅ 学生端已加载，考试数量:', allExams.length);
+        console.log('🔄 每3秒自动同步教师端数据');
+    </script>
+</body>
+</html>

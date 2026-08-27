@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>教师端 · 成绩管理</title>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+            background: #f0f5fc;
+            min-height: 100vh;
+            padding: 16px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .header {
+            background: white;
+            border-radius: 20px;
+            padding: 20px 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+        }
+        .header h1 {
+            font-size: 1.4rem;
+            color: #0b2b4a;
+        }
+        .header .sub {
+            color: #5a7d9e;
+            font-size: 0.85rem;
+            margin-top: 4px;
+        }
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 20px 24px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+        }
+        .card-title {
+            font-weight: 600;
+            color: #1a3f62;
+            font-size: 1rem;
+            margin-bottom: 12px;
+        }
+        .upload-area {
+            border: 2px dashed #c7d9e9;
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            background: #f8faff;
+        }
+        .upload-btn {
+            display: inline-block;
+            background: #2563eb;
+            color: white;
+            padding: 12px 28px;
+            border-radius: 60px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            border: none;
+        }
+        .upload-btn:hover {
+            background: #1d4ed8;
+        }
+        .upload-btn input {
+            display: none;
+        }
+        .file-status {
+            margin-top: 10px;
+            color: #1a4972;
+            font-size: 0.9rem;
+        }
+        .error-msg {
+            color: #b91c1c;
+            background: #fee2e2;
+            padding: 8px 14px;
+            border-radius: 10px;
+            margin-top: 10px;
+            font-size: 0.9rem;
+            display: none;
+        }
+        .exam-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 8px;
+        }
+        .exam-tag {
+            background: #eaf1fa;
+            padding: 6px 14px;
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            border: 1px solid #d3e2f2;
+            flex-wrap: wrap;
+        }
+        .exam-tag .name {
+            font-weight: 500;
+            color: #1a3f62;
+            min-width: 50px;
+        }
+        .exam-tag input {
+            border: 1px solid #2563eb;
+            border-radius: 30px;
+            padding: 2px 12px;
+            font-size: 0.9rem;
+            width: 130px;
+            outline: none;
+            background: white;
+            display: none;
+        }
+        .exam-tag .btn-edit,
+        .exam-tag .btn-del {
+            border: none;
+            padding: 2px 12px;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .exam-tag .btn-edit {
+            background: #e0e9f5;
+            color: #1a4a7a;
+        }
+        .exam-tag .btn-del {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+        .btn-clear {
+            background: #dc2626;
+            color: white;
+            border: none;
+            padding: 6px 18px;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+        .btn-clear:hover {
+            background: #b91c1c;
+        }
+        .flex-between {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .hint {
+            color: #5a7d9e;
+            font-size: 0.8rem;
+            margin-top: 8px;
+        }
+        .hint kbd {
+            background: #eef2f6;
+            padding: 1px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+        }
+        .status-badge {
+            background: #dbeafe;
+            padding: 2px 14px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            color: #1e4f8a;
+        }
+        .share-link {
+            background: #f0f7ff;
+            padding: 10px 16px;
+            border-radius: 12px;
+            margin-top: 12px;
+            font-size: 0.85rem;
+            word-break: break-all;
+            color: #1a4a7a;
+            border: 1px solid #dbeafe;
+        }
+        .share-link a {
+            color: #2563eb;
+            text-decoration: none;
+        }
+        .share-link a:hover {
+            text-decoration: underline;
+        }
+        .empty-hint {
+            color: #8aa3bc;
+            padding: 8px 0;
+        }
+        @media (max-width: 600px) {
+            .container {
+                padding: 0;
+            }
+            .card {
+                padding: 16px;
+            }
+            .header {
+                padding: 16px;
+            }
+            .exam-tag {
+                font-size: 0.8rem;
+                padding: 4px 12px;
+            }
+            .exam-tag input {
+                width: 100px;
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <div class="flex-between">
+                <div>
+                    <h1>👨‍🏫 教师端</h1>
+                    <div class="sub">上传Excel · 管理考试</div>
+                </div>
+                <span class="status-badge" id="statusBadge">未上传</span>
+            </div>
+            <div class="share-link">
+                📲 学生端链接：<a href="student.html" target="_blank">student.html</a>
+                <span style="color:#8aa3bc;font-size:0.75rem;display:block;margin-top:4px;">将 student.html 发给学生即可查询</span>
+            </div>
+        </div>
+
+        <!-- 上传 -->
+        <div class="card">
+            <div class="card-title">📂 上传考试</div>
+            <div class="upload-area">
+                <label class="upload-btn" id="uploadBtn">
+                    📤 选择 Excel 文件
+                    <input type="file" id="fileInput" accept=".xls,.xlsx">
+                </label>
+                <div class="file-status" id="fileStatus">未选择文件</div>
+                <div id="errorDisplay" class="error-msg"></div>
+            </div>
+            <div class="hint">每个Excel文件的第一行为表头，必须包含「姓名」列</div>
+        </div>
+
+        <!-- 考试列表 -->
+        <div class="card">
+            <div class="flex-between">
+                <div class="card-title" style="margin-bottom:0;">📋 所有考试</div>
+                <button class="btn-clear" onclick="clearAll()">🗑 清空全部</button>
+            </div>
+            <div class="exam-list" id="examList">
+                <span class="empty-hint">暂无考试，请上传 Excel</span>
+            </div>
+        </div>
+
+        <div class="card" style="background:#f3f8fe;border-color:#dbeafe;">
+            <div style="font-size:0.85rem;color:#2a557a;">
+                💡 点击「✎」重命名 → 输入新名称 → 按 <kbd>Enter</kbd> 保存
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 数据存储 ====================
+        const STORAGE_KEY = 'examData';
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const data = JSON.parse(raw);
+                    return data;
+                }
+            } catch (e) {}
+            return { allExams: [], examNameMap: {}, nextId: 1 };
+        }
+
+        function saveData() {
+            const data = {
+                allExams: allExams,
+                examNameMap: Object.fromEntries(examNameMap),
+                nextId: nextId
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+
+        // ==================== 全局数据 ====================
+        let allExams = [];
+        let examNameMap = new Map();
+        let nextId = 1;
+
+        // ==================== DOM ====================
+        const fileInput = document.getElementById('fileInput');
+        const fileStatus = document.getElementById('fileStatus');
+        const statusBadge = document.getElementById('statusBadge');
+        const examList = document.getElementById('examList');
+        const errorDisplay = document.getElementById('errorDisplay');
+
+        // ==================== 辅助 ====================
+        function getDisplayName(id) {
+            return examNameMap.get(id) || allExams.find(e => e.id === id)?.exam || '未命名';
+        }
+
+        function showError(msg) {
+            errorDisplay.textContent = '❌ ' + msg;
+            errorDisplay.style.display = 'block';
+            setTimeout(() => { errorDisplay.style.display = 'none'; }, 8000);
+        }
+
+        // ==================== 渲染 ====================
+        function render() {
+            if (!allExams.length) {
+                examList.innerHTML = '<span class="empty-hint">暂无考试，请上传 Excel</span>';
+                statusBadge.textContent = '无考试';
+                return;
+            }
+
+            let html = '';
+            allExams.forEach(exam => {
+                const id = exam.id;
+                const display = getDisplayName(id);
+                html += `
+                        <div class="exam-tag" data-id="${id}">
+                            <span class="name" id="name_${id}">${display}</span>
+                            <input type="text" id="input_${id}" value="${display}" />
+                            <button class="btn-edit" onclick="startEdit(${id})">✎</button>
+                            <button class="btn-del" onclick="deleteExam(${id})">🗑</button>
+                        </div>
+                    `;
+            });
+            examList.innerHTML = html;
+            statusBadge.textContent = `${allExams.length} 场考试`;
+        }
+
+        // ==================== 重命名 ====================
+        window.startEdit = function(id) {
+            const nameSpan = document.getElementById('name_' + id);
+            const input = document.getElementById('input_' + id);
+            const tag = document.querySelector(`.exam-tag[data-id="${id}"]`);
+            const editBtn = tag.querySelector('.btn-edit');
+
+            nameSpan.style.display = 'none';
+            input.style.display = 'inline-block';
+            editBtn.style.display = 'none';
+            input.focus();
+            input.select();
+
+            const doSave = function() {
+                const newName = input.value.trim();
+                if (!newName) {
+                    alert('名称不能为空');
+                    return;
+                }
+                const allDisplay = allExams.map(e => getDisplayName(e.id));
+                if (allDisplay.includes(newName) && newName !== getDisplayName(id)) {
+                    alert(`名称 "${newName}" 已存在`);
+                    return;
+                }
+                examNameMap.set(id, newName);
+                saveData();
+                render();
+            };
+
+            const doCancel = function() {
+                nameSpan.style.display = 'inline';
+                input.style.display = 'none';
+                editBtn.style.display = 'inline-block';
+                input.value = getDisplayName(id);
+            };
+
+            input.onkeydown = function(e) {
+                if (e.key === 'Enter') { e.preventDefault();
+                    doSave(); }
+                if (e.key === 'Escape') { e.preventDefault();
+                    doCancel(); }
+            };
+            input.onblur = function() {
+                if (input.value.trim() && input.value.trim() !== getDisplayName(id)) {
+                    doSave();
+                } else {
+                    doCancel();
+                }
+            };
+        };
+
+        // ==================== 删除 ====================
+        window.deleteExam = function(id) {
+            const name = getDisplayName(id);
+            if (!confirm(`确定删除 "${name}" 吗？`)) return;
+            const idx = allExams.findIndex(e => e.id === id);
+            if (idx !== -1) {
+                allExams.splice(idx, 1);
+                examNameMap.delete(id);
+                saveData();
+                render();
+            }
+        };
+
+        // ==================== 清空 ====================
+        window.clearAll = function() {
+            if (!allExams.length) { alert('没有考试'); return; }
+            if (!confirm('确定删除所有考试吗？')) return;
+            allExams = [];
+            examNameMap.clear();
+            nextId = 1;
+            saveData();
+            render();
+            fileStatus.textContent = '已清空';
+        };
+
+        // ==================== 解析Excel ====================
+        function parseExcel(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const data = e.target.result;
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const sheetName = workbook.SheetNames[0];
+                        const sheet = workbook.Sheets[sheetName];
+                        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+                        if (!rows || rows.length < 2) { reject('数据不足'); return; }
+
+                        const header = rows[0].map(c => String(c).trim());
+                        const nameIdx = header.findIndex(h => /姓名|名字|学生/.test(h));
+                        if (nameIdx === -1) { reject('找不到"姓名"列'); return; }
+
+                        const subjectCols = [];
+                        header.forEach((h, idx) => {
+                            if (idx === nameIdx) return;
+                            const clean = String(h).trim();
+                            if (clean && !/^(总分|合计|平均|名次|排名|备注|学号|序号)$/i.test(clean)) {
+                                subjectCols.push({ idx, name: clean });
+                            }
+                        });
+                        if (subjectCols.length === 0) { reject('找不到科目列'); return; }
+
+                        const totalIdx = header.findIndex(h => /总分|合计/.test(h));
+                        const subjectNames = subjectCols.map(c => c.name);
+
+                        const dataRows = [];
+                        for (let r = 1; r < rows.length; r++) {
+                            const row = rows[r];
+                            if (!row || row.length === 0) continue;
+                            const name = String(row[nameIdx] || '').trim();
+                            if (!name) continue;
+                            const scores = {};
+                            subjectCols.forEach(({ idx, name }) => {
+                                const v = parseFloat(row[idx]);
+                                scores[name] = isNaN(v) ? null : v;
+                            });
+                            let total = null;
+                            if (totalIdx !== -1) {
+                                const v = parseFloat(row[totalIdx]);
+                                total = isNaN(v) ? null : v;
+                            } else {
+                                let sum = 0,
+                                    cnt = 0;
+                                subjectCols.forEach(({ name }) => {
+                                    if (scores[name] !== null) { sum += scores[name];
+                                        cnt++; }
+                                });
+                                if (cnt > 0) total = sum;
+                            }
+                            dataRows.push({ name, scores, total });
+                        }
+                        if (dataRows.length === 0) { reject('无有效数据'); return; }
+                        resolve({ exam: sheetName, subjectList: subjectNames, rows: dataRows });
+                    } catch (err) { reject(err.message); }
+                };
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        // ==================== 上传 ====================
+        async function handleUpload(file) {
+            try {
+                const data = await parseExcel(file);
+                const id = nextId++;
+                allExams.push({
+                    id,
+                    exam: data.exam,
+                    subjectList: data.subjectList,
+                    rows: data.rows,
+                    fileName: file.name
+                });
+                examNameMap.set(id, data.exam);
+                saveData();
+                render();
+                fileStatus.textContent = `✅ ${file.name} (${data.rows.length}人)`;
+                errorDisplay.style.display = 'none';
+            } catch (err) {
+                showError(err);
+                fileStatus.textContent = '❌ 上传失败';
+            }
+        }
+
+        // ==================== 事件 ====================
+        document.getElementById('uploadBtn').addEventListener('click', function(e) {
+            if (e.target.tagName === 'INPUT') return;
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const ext = file.name.split('.').pop().toLowerCase();
+            if (!['xls', 'xlsx'].includes(ext)) {
+                showError('请上传 .xls 或 .xlsx 文件');
+                this.value = '';
+                return;
+            }
+            handleUpload(file);
+            this.value = '';
+        });
+
+        // ==================== 初始化 ====================
+        function init() {
+            const saved = loadData();
+            allExams = saved.allExams || [];
+            examNameMap = new Map(Object.entries(saved.examNameMap || {}));
+            // 将map的key转为数字
+            const newMap = new Map();
+            examNameMap.forEach((v, k) => newMap.set(Number(k), v));
+            examNameMap = newMap;
+            nextId = saved.nextId || 1;
+            render();
+            if (allExams.length) {
+                fileStatus.textContent = `已加载 ${allExams.length} 场考试`;
+            }
+        }
+
+        init();
+        console.log('✅ 教师端已加载，考试数量:', allExams.length);
+    </script>
+</body>
+</html>
